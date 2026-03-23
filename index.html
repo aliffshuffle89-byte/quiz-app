@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="format-detection" content="telephone=no">
+<title>2026山东比赛数据分析平台刷题系统（iPhone离线稳版）</title>
+<style>
+html,body{margin:0;padding:0;background:#f6f7fb;color:#222;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;}
+body{padding:12px;}
+.wrap{max-width:760px;margin:0 auto;padding-bottom:40px;}
+.card{background:#fff;border-radius:16px;padding:14px;box-shadow:0 2px 10px rgba(0,0,0,.06);margin-bottom:12px;}
+.title{font-size:22px;font-weight:700;line-height:1.35;margin:2px 0 12px;}
+.small{font-size:13px;color:#666;line-height:1.6;}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:10px;}
+.input,.select{width:100%;height:46px;border:1px solid #ddd;border-radius:12px;padding:0 14px;font-size:18px;background:#fff;}
+.label{font-size:16px;font-weight:600;margin:4px 0 8px;display:block;}
+.btn{height:48px;border:none;border-radius:12px;padding:0 16px;font-size:18px;font-weight:700;cursor:pointer;}
+.btn-pink{background:#ef1e68;color:#fff;}
+.btn-white{background:#fff;color:#333;border:1px solid #ddd;}
+.btn:active{transform:scale(.99);}
+.btn-full{width:100%;}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+@media (max-width:520px){.grid2{grid-template-columns:1fr;}}
+.meta{display:flex;justify-content:space-between;gap:10px;align-items:center;font-size:15px;font-weight:700;margin-bottom:10px;}
+.tag{color:#ef1e68;}
+.score{color:#444;}
+.qtitle{font-size:22px;line-height:1.7;font-weight:700;margin:8px 0 14px;word-break:break-word;}
+.tip{font-size:15px;color:#666;margin-bottom:10px;}
+.option{display:block;width:100%;text-align:left;background:#fff;border:1px solid #ddd;border-radius:14px;padding:14px 16px;margin:10px 0;font-size:18px;line-height:1.65;}
+.option.active{border-color:#ef1e68;background:#fff2f7;}
+.option.right{border-color:#19a974;background:#eafaf3;}
+.option.wrong{border-color:#e74c3c;background:#fff0ee;}
+.result{margin-top:12px;padding:12px;border-radius:12px;font-size:17px;line-height:1.7;display:none;}
+.result.ok{background:#eafaf3;color:#156f48;display:block;}
+.result.bad{background:#fff0ee;color:#b63a2b;display:block;}
+.progress{font-size:15px;color:#666;margin:8px 0 0;}
+.navbox{display:flex;flex-wrap:wrap;gap:8px;max-height:240px;overflow:auto;padding-top:8px;}
+.num{min-width:44px;height:40px;border-radius:10px;border:1px solid #ddd;background:#fff;font-size:16px;}
+.num.current{background:#ef1e68;color:#fff;border-color:#ef1e68;}
+.num.done{background:#eefaf4;border-color:#bfe8cf;}
+.num.wrong{background:#fff0ee;border-color:#f2c1bb;}
+.center{text-align:center;}
+.hide{display:none !important;}
+.notice{background:#fff8e6;color:#8a6400;padding:10px 12px;border-radius:12px;font-size:14px;line-height:1.6;margin-bottom:10px;}
+.footer-gap{height:30px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card">
+    <div class="title">2026山东比赛数据分析平台刷题系统</div>
+    <div class="notice">建议用 <b>Safari</b> 打开。不要用 WPS 预览 HTML，否则可能一直卡在“准备题库”。</div>
+    <div class="small">本版本为 iPhone 离线稳版，单文件，无需联网。</div>
+  </div>
+
+  <div class="card">
+    <label class="label">刷题模式</label>
+    <div class="row">
+      <select id="mode" class="select">
+        <option value="all">全部题目</option>
+        <option value="single">只刷单选</option>
+        <option value="multi">只刷多选</option>
+        <option value="wrong">只刷错题</option>
+      </select>
+    </div>
+    <label class="label">每组题量</label>
+    <div class="row"><input id="count" class="input" type="number" min="1" value="10" inputmode="numeric"></div>
+    <div class="row"><label style="font-size:18px;"><input id="random" type="checkbox" style="transform:scale(1.25);margin-right:8px;">随机顺序</label></div>
+    <div class="grid2">
+      <button class="btn btn-pink" onclick="startQuiz()">开始 / 重新开始</button>
+      <button class="btn btn-white" onclick="clearProgress()">清空记录</button>
+    </div>
+    <div style="height:10px"></div>
+    <label class="label">跳转到第几题</label>
+    <div class="grid2">
+      <input id="jump" class="input" type="number" min="1" placeholder="输入题号" inputmode="numeric" onkeydown="if(event.key==='Enter') jumpToIndex();">
+      <button class="btn btn-pink" onclick="jumpToIndex()">跳转</button>
+    </div>
+  </div>
+
+  <div class="card" id="quizCard">
+    <div class="meta"><span id="qtype" class="tag">【题目未开始】</span><span id="score" class="score">总分：0</span></div>
+    <div id="qtitle" class="qtitle">点击上方“开始 / 重新开始”进入刷题。</div>
+    <div id="tip" class="tip">支持上一题、下一题、题号跳转、导航面板。</div>
+    <div id="options"></div>
+    <div id="result" class="result"></div>
+    <div class="progress" id="progress">当前未开始</div>
+    <div style="height:10px"></div>
+    <div class="grid2">
+      <button class="btn btn-white" onclick="prevQ()">上一题</button>
+      <button class="btn btn-white" onclick="nextQ()">下一题</button>
+      <button class="btn btn-pink" onclick="submitAnswer()">提交答案</button>
+      <button class="btn btn-pink" onclick="retryWrong()">错题重练</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="label">题号导航面板</div>
+    <div class="small">粉色=当前题，绿色=已做对，红色=已做错，白色=未作答</div>
+    <div id="nav" class="navbox"></div>
+  </div>
+  <div class="footer-gap"></div>
+</div>
+<script>
+var QUESTION_BANK={"single":[{"type":"single","q":"跨境电商数据分析中，“GMV” 的正确含义是（）","opts":["A. 实际成交金额","B. 商品交易总额","C. 客单价","D. 复购率"],"a":"B","id":1,"typeLabel":"单选题"},{"type":"single","q":"数据清洗在数据分析流程中的正确位置是（）","opts":["A. 收集后分析前","B. 分析后应用前","C. 应用后总结前","D. 任意位置"],"a":"A","id":2,"typeLabel":"单选题"},{"type":"single","q":"下列不属于跨境电商数据分析核心目的的是（）","opts":["A. 优化产品选品","B. 降低运营成本","C. 提高物流速度","D. 提升转化效率"],"a":"C","id":3,"typeLabel":"单选题"},{"type":"single","q":"UV 在跨境电商数据中指代的是（）","opts":["A. 页面浏览量","B. 独立访客","C. 成交金额","D. 转化率"],"a":"B","id":4,"typeLabel":"单选题"},{"type":"single","q":"针对产品退货率高的问题，错误的优化建议是（）","opts":["A. 优化详情页如实描述","B. 提升产品质量","C. 降低产品售价","D. 优化包装减少破损"],"a":"C","id":5,"typeLabel":"单选题"},{"type":"single","q":"下列属于跨境电商售后类指标的是（）","opts":["A. 访客数","B. 订单转化率","C. 退货率","D. 毛利率"],"a":"C","id":6,"typeLabel":"单选题"},{"type":"single","q":"适合跨境电商专业数据可视化分析的工具是（）","opts":["A. Python","B. Tableau","C. Excel 基础版","D. 记事本"],"a":"B","id":7,"typeLabel":"单选题"},{"type":"single","q":"核心市场订单量下降时，不合理的优化建议是（）","opts":["A. 分析竞品动态","B. 加大核心市场广告","C. 放弃核心市场转向新市场","D. 优化物流时效"],"a":"C","id":8,"typeLabel":"单选题"},{"type":"single","q":"不同币种的跨境交易数据，清洗时必须进行（）","opts":["A. 汇率换算统一","B. 直接删除","C. 随意修改","D. 不做处理"],"a":"A","id":9,"typeLabel":"单选题"},{"type":"single","q":"订单转化率的计算公式是（）","opts":["A. 订单数 ÷ 访客数 ×100%","B. 销售额 ÷ 访客数 ×100%","C. 订单数 ÷ 商品数 ×100%","D. 销售额 ÷ 订单数 ×100%"],"a":"A","id":10,"typeLabel":"单选题"},{"type":"single","q":"下列不属于跨境电商数据收集核心渠道的是（）","opts":["A. 电商平台后台","B. 第三方数据分析工具","C. 线下门店销售记录","D. 物流服务商后台"],"a":"C","id":11,"typeLabel":"单选题"},{"type":"single","q":"数据分析结果呈现给运营人员时，应侧重（）","opts":["A. 核心结论与数据细节","B. 复杂分析模型","C. 美观图表","D. 笼统建议"],"a":"A","id":12,"typeLabel":"单选题"},{"type":"single","q":"企业自身运营产生的原始数据属于（）","opts":["A. 一手数据","B. 二手数据","C. 清洗后数据","D. 分析后数据"],"a":"A","id":13,"typeLabel":"单选题"},{"type":"single","q":"毛利率的核心作用是衡量产品的（）","opts":["A. 流量质量","B. 盈利空间","C. 用户忠诚度","D. 物流效率"],"a":"B","id":14,"typeLabel":"单选题"},{"type":"single","q":"产品点击率高但转化率低，核心原因通常是（）","opts":["A. 产品定价过低","B. 主图吸引人但详情页信息不足","C. 物流时效过快","D. 广告投放过少"],"a":"B","id":15,"typeLabel":"单选题"},{"type":"single","q":"下列不适合用于跨境电商数据分析的工具是（）","opts":["A. Excel","B. Tableau","C. Photoshop","D. Python"],"a":"C","id":16,"typeLabel":"单选题"},{"type":"single","q":"复购率的核心作用是衡量用户的（）","opts":["A. 流量质量","B. 忠诚度","C. 产品竞争力","D. 物流效率"],"a":"B","id":17,"typeLabel":"单选题"},{"type":"single","q":"数据滞后会直接导致分析结果（）","opts":["A. 数据量减少","B. 失去时效性无法指导运营","C. 格式不统一","D. 数据重复"],"a":"B","id":18,"typeLabel":"单选题"},{"type":"single","q":"跳失率的核心含义是（）","opts":["A. 跳出用户 ÷ 总访客 ×100%","B. 下单用户 ÷ 总访客 ×100%","C. 加购用户 ÷ 总访客 ×100%","D. 复购用户 ÷ 总用户 ×100%"],"a":"A","id":19,"typeLabel":"单选题"},{"type":"single","q":"测试订单、垃圾订单在数据清洗时应（）","opts":["A. 保留参与分析","B. 清洗剔除","C. 合并计算","D. 标注后保留"],"a":"B","id":20,"typeLabel":"单选题"},{"type":"single","q":"跨境电商数据分析的核心前提是（）","opts":["A. 拥有大量数据","B. 数据准确完整","C. 使用高端工具","D. 专业分析人员"],"a":"B","id":21,"typeLabel":"单选题"},{"type":"single","q":"广告流量转化率低时，最合理的优化建议是（）","opts":["A. 停止所有广告投放","B. 优化广告素材和定向人群","C. 增加广告预算","D. 更换广告平台"],"a":"B","id":22,"typeLabel":"单选题"},{"type":"single","q":"下列属于跨境电商交易类指标的是（）","opts":["A. 访客数","B. 订单数","C. 毛利率","D. 退货率"],"a":"B","id":23,"typeLabel":"单选题"},{"type":"single","q":"多平台数据收集的主要难点是（）","opts":["A. 数据格式不统一","B. 数据量过小","C. 无需清洗","D. 无需整合"],"a":"A","id":24,"typeLabel":"单选题"},{"type":"single","q":"优化建议的可衡量性是指（）","opts":["A. 成本低","B. 可落地","C. 用指标判断效果","D. 贴合业务"],"a":"C","id":25,"typeLabel":"单选题"},{"type":"single","q":"下列不属于跨境电商数据分析核心意义的是（）","opts":["A. 科学运营","B. 捕捉市场需求","C. 提升盈利","D. 完全替代人工决策"],"a":"D","id":26,"typeLabel":"单选题"},{"type":"single","q":"填充数据缺失值的合理方式是（）","opts":["A. 随意填写","B. 用均值 / 中位数填充","C. 删除全部缺失记录","D. 用最大值填充"],"a":"B","id":27,"typeLabel":"单选题"},{"type":"single","q":"分析不同国家订单占比的主要目的是（）","opts":["A. 优化产品定价","B. 定位核心目标市场","C. 降低物流成本","D. 提升用户评价"],"a":"B","id":28,"typeLabel":"单选题"},{"type":"single","q":"跨境收集用户数据时，首要遵守的是（）","opts":["A. 数据量最大","B. 当地隐私保护法规","C. 采集速度最快","D. 采集成本最低"],"a":"B","id":29,"typeLabel":"单选题"},{"type":"single","q":"属于用户数据收集范围的是（）","opts":["A. 产品库存","B. 用户浏览时长","C. 物流时效","D. 竞品售价"],"a":"B","id":30,"typeLabel":"单选题"},{"type":"single","q":"数据分析结果的核心价值是（）","opts":["A. 生成美观报表","B. 为运营决策提供依据","C. 完成统计任务","D. 展示数据量"],"a":"B","id":31,"typeLabel":"单选题"},{"type":"single","q":"客单价的计算公式是（）","opts":["A. 订单数÷销售额","B. 销售额÷订单数","C. 销售额÷访客数","D. 访客数÷订单数"],"a":"B","id":32,"typeLabel":"单选题"},{"type":"single","q":"处理异常订单金额的正确方式是（）","opts":["A. 直接删除","B. 保留原样","C. 核实真实性后处理","D. 替换为平均客单价"],"a":"C","id":33,"typeLabel":"单选题"},{"type":"single","q":"下列属于宏观市场数据的是（）","opts":["A. 店铺客单价","B. 目标国 GDP 与消费力","C. 单品点击率","D. 店铺跳失率"],"a":"B","id":34,"typeLabel":"单选题"},{"type":"single","q":"流量多但转化率低的核心原因是（）","opts":["A. 流量精准度低","B. 定价过低","C. 时效过快","D. 投放过多"],"a":"A","id":35,"typeLabel":"单选题"},{"type":"single","q":"数据清洗中“去重”针对的是（）","opts":["A. 异常金额","B. 完全相同记录","C. 缺失字段","D. 格式错误"],"a":"B","id":36,"typeLabel":"单选题"},{"type":"single","q":"属于描述性数据分析的是（）","opts":["A. 预测下月销量","B. 分析销量下降原因","C. 统计本月订单销售额","D. 制定优化方案"],"a":"C","id":37,"typeLabel":"单选题"},{"type":"single","q":"老用户复购率下降，最合理的优化建议是（）","opts":["A. 加大拉新广告","B. 推出老客回馈活动","C. 降低售价","D. 更换物流商"],"a":"B","id":38,"typeLabel":"单选题"},{"type":"single","q":"下列不属于跨境电商数据维度的是（）","opts":["A. 用户维度","B. 产品维度","C. 气候维度","D. 市场维度"],"a":"C","id":39,"typeLabel":"单选题"},{"type":"single","q":"统一数据格式的核心目的是（）","opts":["A. 数据美观","B. 保证一致性便于分析","C. 减少数据量","D. 避免重复"],"a":"B","id":40,"typeLabel":"单选题"},{"type":"single","q":"加购率的计算公式是（）","opts":["A. 加购用户数÷访客数×100%","B. 加购用户数÷订单数×100%","C. 订单数÷加购用户数 ×100%","D. 访客数÷加购用户数×100%"],"a":"A","id":41,"typeLabel":"单选题"},{"type":"single","q":"滞销品优化措施中不合理的是（）","opts":["A. 优化标题图片","B. 捆绑销售","C. 清仓处理","D. 完全不管"],"a":"D","id":42,"typeLabel":"单选题"},{"type":"single","q":"数据分析结果的可靠性取决于（）","opts":["A. 数据准确与方法合理","B. 数据量多少","C. 图表美观","D. 人员职称"],"a":"A","id":43,"typeLabel":"单选题"},{"type":"single","q":"属于诊断性数据分析的是（）","opts":["A. 统计本周销售额","B. 分析流量下降原因","C. 预测下月销量","D. 制定优化方案"],"a":"B","id":44,"typeLabel":"单选题"},{"type":"single","q":"下列不属于平台官方数据工具的是（）","opts":["A. 亚马逊后台","B. 速卖通数据纵横","C. 第三方爬虫","D. 生意参谋"],"a":"C","id":45,"typeLabel":"单选题"},{"type":"single","q":"优化建议的贴合性是指（）","opts":["A. 成本低","B. 可落地","C. 贴合分析与业务场景","D. 可衡量"],"a":"C","id":46,"typeLabel":"单选题"},{"type":"single","q":"退换货订单在分析销量时应（）","opts":["A. 予以剔除","B. 正常计算","C. 加倍计算","D. 忽略不计"],"a":"A","id":47,"typeLabel":"单选题"},{"type":"single","q":"付款转化率的核心作用是衡量（）","opts":["A. 用户兴趣","B. 下单到付款效率","C. 流量质量","D. 用户忠诚度"],"a":"B","id":48,"typeLabel":"单选题"},{"type":"single","q":"不属于物流数据收集范围的是（）","opts":["A. 物流运费","B. 配送时长","C. 产品库存","D. 包裹破损数"],"a":"C","id":49,"typeLabel":"单选题"},{"type":"single","q":"数据分析结论必须基于（）","opts":["A. 数据事实","B. 主观想象","C. 同行传言","D. 个人喜好"],"a":"A","id":50,"typeLabel":"单选题"},{"type":"single","q":"主动收集数据的核心优势是（）","opts":["A. 无需人工干预","B. 成本低","C. 针对性收集所需数据","D. 速度快"],"a":"C","id":51,"typeLabel":"单选题"},{"type":"single","q":"产品转化率低时，错误的优化建议是（）","opts":["A. 完善详情页","B. 提升产品质量","C. 扩大产品类目","D. 简化支付流程"],"a":"C","id":52,"typeLabel":"单选题"},{"type":"single","q":"PV 在跨境电商数据中指的是（）","opts":["A. 独立访客","B. 页面浏览量","C. 成交总额","D. 客单价"],"a":"B","id":53,"typeLabel":"单选题"},{"type":"single","q":"数据重复会导致分析结果（）","opts":["A. 数据量减少","B. 出现偏差","C. 格式不统一","D. 数据滞后"],"a":"B","id":54,"typeLabel":"单选题"},{"type":"single","q":"属于预测性数据分析的是（）","opts":["A. 分析销量下降原因","B. 统计产品销量占比","C. 预测下月订单量","D. 制定产品方案"],"a":"C","id":55,"typeLabel":"单选题"},{"type":"single","q":"物流成本过高时，不合理的建议是（）","opts":["A. 谈判降低运费","B. 布局海外仓","C. 简化包装","D. 提高售价转嫁成本"],"a":"D","id":56,"typeLabel":"单选题"},{"type":"single","q":"数据分析中 “相关性” 指的是（）","opts":["A. 数据间关联关系","B. 数据绝对大小","C. 数据增长速度","D. 数据波动幅度"],"a":"A","id":57,"typeLabel":"单选题"},{"type":"single","q":"无需进行清洗处理的数据是（）","opts":["A. 重复订单","B. 正确填写的邮箱","C. 异常金额","D. 缺失物流信息"],"a":"B","id":58,"typeLabel":"单选题"},{"type":"single","q":"属于流量类指标的是（）","opts":["A. 订单转化率","B. 店铺访客数","C. 退货率","D. 毛利率"],"a":"B","id":59,"typeLabel":"单选题"},{"type":"single","q":"库存积压应优先优化（）","opts":["A. 备货计划与清库促销","B. 页面标题","C. 关键词投放","D. 客服排班"],"a":"A","id":60,"typeLabel":"单选题"},{"type":"single","q":"跨境电商数据分析最终服务于（）","opts":["A. 数据统计","B. 运营决策","C. 图表制作","D. 数据存储"],"a":"B","id":61,"typeLabel":"单选题"},{"type":"single","q":"明显录入错误的信息在清洗时应（）","opts":["A. 修正或剔除","B. 保留使用","C. 忽略不管","D. 强制修改"],"a":"A","id":62,"typeLabel":"单选题"},{"type":"single","q":"广告 ROI 过低时，应采取的措施是（）","opts":["A. 优化关键词与人群","B. 全额追加预算","C. 全部关停","D. 不做调整"],"a":"A","id":63,"typeLabel":"单选题"},{"type":"single","q":"属于产品优化措施的是（）","opts":["A. 优化广告时间","B. 依据评价改进质量","C. 推出满减","D. 提升客服响应"],"a":"B","id":64,"typeLabel":"单选题"},{"type":"single","q":"数据清洗只需处理错误数据、不关注格式的描述是（）","opts":["A. 正确","B. 错误","C. 视情况而定","D. 无关紧要"],"a":"B","id":65,"typeLabel":"单选题"},{"type":"single","q":"分析用户地域分布主要用于优化（）","opts":["A. 物流线路","B. 产品包装","C. 客服话术","D. 页面配色"],"a":"A","id":66,"typeLabel":"单选题"},{"type":"single","q":"属于被动收集数据方式的是（）","opts":["A. 抓取竞品定价","B. 发放问卷","C. 后台自动记录浏览","D. 索要成本数据"],"a":"C","id":67,"typeLabel":"单选题"},{"type":"single","q":"盈利水平偏低时，不合理的建议是（）","opts":["A. 提升毛利率","B. 降低运营成本","C. 提升客单价销量","D. 减少产品种类"],"a":"D","id":68,"typeLabel":"单选题"},{"type":"single","q":"API 数据采集属于（）","opts":["A. 官方正规采集","B. 违规爬虫","C. 人工录入","D. 随意采集"],"a":"A","id":69,"typeLabel":"单选题"},{"type":"single","q":"分析不同时段订单分布的目的是（）","opts":["A. 优化定价","B. 安排客服值班","C. 降低物流成本","D. 提升好评率"],"a":"B","id":70,"typeLabel":"单选题"},{"type":"single","q":"下列不属于跨境电商数据分析的是（）","opts":["A. 流量分析","B. 转化分析","C. 内部人事分析","D. 盈利分析"],"a":"C","id":71,"typeLabel":"单选题"},{"type":"single","q":"需立即优化的分析结果是（）","opts":["A. 销量增长 15%","B. 跳失率远超行业均值","C. 客单价持平行业","D. 物流时效达标"],"a":"B","id":72,"typeLabel":"单选题"},{"type":"single","q":"收集用户数据时严格禁止（）","opts":["A. 授权采集","B. 合规采集","C. 窃取隐私","D. 必要采集"],"a":"C","id":73,"typeLabel":"单选题"},{"type":"single","q":"数据分析结果的预警项指的是（）","opts":["A. 指标异常恶化","B. 指标正常波动","C. 指标小幅上涨","D. 无意义数据"],"a":"A","id":74,"typeLabel":"单选题"},{"type":"single","q":"适合批量复杂跨境数据分析的工具是（）","opts":["A. 记事本","B. Python","C. 画图工具","D. 浏览器"],"a":"B","id":75,"typeLabel":"单选题"},{"type":"single","q":"核心市场订单下滑应（）","opts":["A. 调研竞品强化运营","B. 直接放弃","C. 不做调整","D. 全面涨价"],"a":"A","id":76,"typeLabel":"单选题"},{"type":"single","q":"属于二手数据收集渠道的是（）","opts":["A. 店铺订单数据","B. 第三方行业报告","C. 物流数据","D. 用户调研数据"],"a":"B","id":77,"typeLabel":"单选题"},{"type":"single","q":"支付转化率低应优化（）","opts":["A. 支付方式与流程","B. 产品图片","C. 店铺 LOGO","D. 广告图片"],"a":"A","id":78,"typeLabel":"单选题"},{"type":"single","q":"数据分析结果呈现的错误做法是（）","opts":["A. 图表文字结合","B. 突出核心指标","C. 按受众调整详略","D. 图表越复杂越专业"],"a":"D","id":79,"typeLabel":"单选题"},{"type":"single","q":"库存周转率属于（）","opts":["A. 盈利指标","B. 效率指标","C. 流量指标","D. 转化指标"],"a":"B","id":80,"typeLabel":"单选题"},{"type":"single","q":"处理数据缺失时不合理的方式是（）","opts":["A. 均值填充","B. 核实补充","C. 直接删除整条记录","D. 默认值填充"],"a":"C","id":81,"typeLabel":"单选题"},{"type":"single","q":"分析产品点击率差异的目的是（）","opts":["A. 优化定价","B. 识别优质产品推广","C. 降低物流成本","D. 提升复购率"],"a":"B","id":82,"typeLabel":"单选题"},{"type":"single","q":"多店铺数据收集需做到（）","opts":["A. 统一账号口径","B. 混乱统计","C. 不做整合","D. 随意合并"],"a":"A","id":83,"typeLabel":"单选题"},{"type":"single","q":"差评高频问题应（）","opts":["A. 快速整改产品 / 服务","B. 无视差评","C. 反驳用户","D. 删除评价"],"a":"A","id":84,"typeLabel":"单选题"},{"type":"single","q":"跨境电商与国内电商数据分析的核心差异是（）","opts":["A. 工具不同","B. 需考虑汇率关税","C. 只关注线上","D. 不分析用户行为"],"a":"B","id":85,"typeLabel":"单选题"},{"type":"single","q":"属于流量渠道优化的是（）","opts":["A. 优化产品主图","B. 放弃低效流量渠道","C. 推出老客优惠","D. 优化详情页"],"a":"B","id":86,"typeLabel":"单选题"},{"type":"single","q":"数据驱动运营的核心是（）","opts":["A. 经验决策","B. 数据决策","C. 跟风决策","D. 随机决策"],"a":"B","id":87,"typeLabel":"单选题"},{"type":"single","q":"跳失率过高时，合理的优化建议是（）","opts":["A. 扩大流量投放","B. 优化主图标题与首屏","C. 降低售价","D. 更换物流商"],"a":"B","id":88,"typeLabel":"单选题"},{"type":"single","q":"属于无效数据、需直接删除的是（）","opts":["A. 客单价偏低","B. 日期格式错误","C. 重复用户","D. 时效较长订单"],"a":"B","id":89,"typeLabel":"单选题"},{"type":"single","q":"价格带分析主要用于（）","opts":["A. 合理定价避竞争","B. 随意定价","C. 只定高价","D. 只定低价"],"a":"A","id":90,"typeLabel":"单选题"},{"type":"single","q":"数据分析只关注历史数据、不关注实时数据的描述是（）","opts":["A. 正确","B. 错误","C. 视平台而定","D. 无关紧要"],"a":"B","id":91,"typeLabel":"单选题"},{"type":"single","q":"低转化高流量优先优化（）","opts":["A. 页面与承接","B. 继续加大投放","C. 降低售价","D. 更换品类"],"a":"A","id":92,"typeLabel":"单选题"},{"type":"single","q":"属于公开市场数据的是（）","opts":["A. 内部成本","B. 行业报告数据","C. 自身订单","D. 内部库存"],"a":"B","id":93,"typeLabel":"单选题"},{"type":"single","q":"复购率低可优化（）","opts":["A. 售后与会员体系","B. 主图设计","C. 关键词排名","D. 物流包装"],"a":"A","id":94,"typeLabel":"单选题"},{"type":"single","q":"修正错误数据的核心原则是（）","opts":["A. 随意修改","B. 贴合业务修正真实值","C. 统一改均值","D. 直接删除"],"a":"B","id":95,"typeLabel":"单选题"},{"type":"single","q":"关键词分析用于优化（）","opts":["A. 搜索排名与曝光","B. 产品材质","C. 生产工艺","D. 公司管理"],"a":"A","id":96,"typeLabel":"单选题"},{"type":"single","q":"数据清洗后必须进行（）","opts":["A. 验证准确性","B. 直接分析","C. 随意修改","D. 丢弃记录"],"a":"A","id":97,"typeLabel":"单选题"},{"type":"single","q":"物流时效过长导致差评，应优化（）","opts":["A. 物流方案与海外仓","B. 产品图片","C. 标题关键词","D. 店铺装修"],"a":"A","id":98,"typeLabel":"单选题"},{"type":"single","q":"数据分析结果的机会点指的是（）","opts":["A. 可提升的潜力方向","B. 无法改变的问题","C. 无关数据","D. 异常数据"],"a":"A","id":99,"typeLabel":"单选题"},{"type":"single","q":"产品点击率低时，错误的优化建议是（）","opts":["A. 优化主图标题","B. 调整定价","C. 优化详情页","D. 精准定位人群"],"a":"C","id":100,"typeLabel":"单选题"},{"type":"single","q":"跨境支付数据主要收集（）","opts":["A. 支付金额、币种、成功率","B. 员工工资","C. 办公室租金","D. 产品原料"],"a":"A","id":101,"typeLabel":"单选题"},{"type":"single","q":"优化动作必须具备的特点是（）","opts":["A. 可执行可衡量","B. 空泛笼统","C. 脱离数据","D. 随意制定"],"a":"A","id":102,"typeLabel":"单选题"},{"type":"single","q":"某市场销量增长但毛利率低，原因多为（）","opts":["A. 定价过高","B. 物流成本过高","C. 销量过低","D. 广告投放少"],"a":"B","id":103,"typeLabel":"单选题"},{"type":"single","q":"对比分析主要用于（）","opts":["A. 仅看本期","B. 本期与往期 / 竞品对比","C. 只看单一指标","D. 不做对比"],"a":"B","id":104,"typeLabel":"单选题"},{"type":"single","q":"老用户复购率下降的无关原因是（）","opts":["A. 产品质量下降","B. 取消老客优惠","C. 竞品更有吸引力","D. 新用户流量增加"],"a":"D","id":105,"typeLabel":"单选题"},{"type":"single","q":"下列不属于市场数据收集内容的是（）","opts":["A. 目标国政策","B. 海外节日","C. 店铺员工数","D. 消费习惯"],"a":"C","id":106,"typeLabel":"单选题"},{"type":"single","q":"优化建议遵循的逻辑是（）","opts":["A. 问题 - 原因 - 方案","B. 随意提出","C. 只提问题","D. 只提方案"],"a":"A","id":107,"typeLabel":"单选题"},{"type":"single","q":"数据分析结果落地的前提是（）","opts":["A. 数据真实可靠","B. 数据量足够大","C. 图表美观","D. 报告厚重"],"a":"A","id":108,"typeLabel":"单选题"},{"type":"single","q":"爆款产品分析不包含的内容是（）","opts":["A. 价格带","B. 关键词","C. 评价痛点","D. 公司组织架构"],"a":"D","id":109,"typeLabel":"单选题"},{"type":"single","q":"不同时区的订单时间，清洗时应（）","opts":["A. 统一时区","B. 不做处理","C. 删除字段","D. 随意修改"],"a":"A","id":110,"typeLabel":"单选题"},{"type":"single","q":"数据分析结果应用优先级依据（）","opts":["A. 影响度与可执行性","B. 美观度","C. 报告页数","D. 数据量"],"a":"A","id":111,"typeLabel":"单选题"},{"type":"single","q":"属于用户留存优化的措施是（）","opts":["A. 优化主图","B. 推出老用户专属优惠","C. 加大拉新","D. 优化物流"],"a":"B","id":112,"typeLabel":"单选题"},{"type":"single","q":"数据清洗的核心目的是（）","opts":["A. 删除所有异常","B. 让数据美观","C. 去除无效错误数据","D. 减少存储压力"],"a":"C","id":113,"typeLabel":"单选题"},{"type":"single","q":"淡旺季分析属于（）","opts":["A. 时间维度","B. 用户维度","C. 产品维度","D. 市场维度"],"a":"A","id":114,"typeLabel":"单选题"},{"type":"single","q":"多市场对比结果用于（）","opts":["A. 资源倾斜核心市场","B. 平均分配","C. 放弃所有","D. 随机投入"],"a":"A","id":115,"typeLabel":"单选题"},{"type":"single","q":"客单价持续下降说明（）","opts":["A. 订单结构偏低价","B. 流量变多","C. 好评变多","D. 物流变快"],"a":"A","id":116,"typeLabel":"单选题"},{"type":"single","q":"数据分析流程的核心逻辑是（）","opts":["A. 数据→分析→结论→应用","B. 应用→数据→分析→结论","C. 分析→数据→结论→应用","D. 数据→应用→分析→结论"],"a":"A","id":117,"typeLabel":"单选题"},{"type":"single","q":"结果显示某国流量大但订单极少，原因是（）","opts":["A. 流量不精准","B. 产品质量差","C. 包装不好看","D. 客服态度差"],"a":"A","id":118,"typeLabel":"单选题"},{"type":"single","q":"数据分析是一次性任务的描述是（）","opts":["A. 正确","B. 错误","C. 视情况而定","D. 无关紧要"],"a":"B","id":119,"typeLabel":"单选题"},{"type":"single","q":"库存周转分析用于优化（）","opts":["A. 备货与资金占用","B. 页面设计","C. 广告文案","D. 客服话术"],"a":"A","id":120,"typeLabel":"单选题"},{"type":"single","q":"属于数据清洗工作的是（）","opts":["A. 统一日期格式","B. 绘制销售图表","C. 设计产品图片","D. 撰写运营方案"],"a":"A","id":121,"typeLabel":"单选题"},{"type":"single","q":"用户分层分析主要用于（）","opts":["A. 差异化运营","B. 统一对待用户","C. 仅关注新用户","D. 仅关注老用户"],"a":"A","id":122,"typeLabel":"单选题"},{"type":"single","q":"清洗后合格数据的特征是（）","opts":["A. 单位统一无重复","B. 币种混乱有重复","C. 时间错乱有异常","D. 缺失严重格式乱"],"a":"A","id":123,"typeLabel":"单选题"},{"type":"single","q":"国家市场份额分析属于（）","opts":["A. 区域分析","B. 产品分析","C. 用户分析","D. 售后分析"],"a":"A","id":124,"typeLabel":"单选题"},{"type":"single","q":"数据分析结果汇报优先呈现（）","opts":["A. 核心结论","B. 原始数据","C. 计算过程","D. 无关数据"],"a":"A","id":125,"typeLabel":"单选题"},{"type":"single","q":"被动收集数据的核心优势是（）","opts":["A. 针对性强","B. 成本低无需人工","C. 速度快","D. 准确性更高"],"a":"B","id":126,"typeLabel":"单选题"},{"type":"single","q":"单品投入产出比核心看（）","opts":["A. 销售额与广告成本","B. 访客数","C. 浏览量","D. 好评数"],"a":"A","id":127,"typeLabel":"单选题"},{"type":"single","q":"适合管理层的分析结果呈现形式是（）","opts":["A. 精简结论 + 关键图表","B. 海量数据","C. 复杂公式","D. 冗长文字"],"a":"A","id":128,"typeLabel":"单选题"},{"type":"single","q":"数据分析结果局限性主要源于（）","opts":["A. 数据量不足滞后","B. 工具不高端","C. 人员不专业","D. 报告不美观"],"a":"A","id":129,"typeLabel":"单选题"},{"type":"single","q":"“人货场” 中 “场” 不包括（）","opts":["A. 店铺页面","B. 流量渠道","C. 物流场景","D. 产品材质"],"a":"D","id":130,"typeLabel":"单选题"},{"type":"single","q":"重复数据的合理清洗方式是（）","opts":["A. 全部删除","B. 保留一条有效数据","C. 修改数值","D. 忽略不处理"],"a":"B","id":131,"typeLabel":"单选题"},{"type":"single","q":"优化计划制定无需包含的是（）","opts":["A. 具体动作","B. 时间节点","C. 考核指标","D. 无目标空谈"],"a":"D","id":132,"typeLabel":"单选题"},{"type":"single","q":"属于数据缺失需清洗的情况是（）","opts":["A. 订单金额为 0","B. 同一订单重复","C. 年龄填 200","D. 物流信息未填"],"a":"D","id":133,"typeLabel":"单选题"},{"type":"single","q":"高跳失率无需优化的是（）","opts":["A. 页面速度","B. 首屏信息","C. 价格卖点","D. 无关装饰"],"a":"D","id":134,"typeLabel":"单选题"},{"type":"single","q":"数据分析结果可落地性指（）","opts":["A. 结果准确","B. 转化为具体运营动作","C. 符合趋势","D. 数据量充足"],"a":"B","id":135,"typeLabel":"单选题"},{"type":"single","q":"提升毛利率无需采取的是（）","opts":["A. 降低采购成本","B. 降低物流成本","C. 盲目降价","D. 合理定价"],"a":"C","id":136,"typeLabel":"单选题"},{"type":"single","q":"属于数据错误需清洗的是（）","opts":["A. 日期为空","B. 重复用户","C. 售价填字母","D. 客单价偏低"],"a":"C","id":137,"typeLabel":"单选题"},{"type":"single","q":"流量结构不健康无需优化的是（）","opts":["A. 增加自然流量","B. 拓展免费渠道","C. 控制广告依赖","D. 全部依赖广告"],"a":"D","id":138,"typeLabel":"单选题"},{"type":"single","q":"广告浪费无需优化的是（）","opts":["A. 否掉不精准词","B. 缩小无效人群","C. 优化投放时段","D. 全开广撒网"],"a":"D","id":139,"typeLabel":"单选题"},{"type":"single","q":"店铺整体优化无需做的是（）","opts":["A. 降本","B. 提转化","C. 增复购","D. 无序扩张"],"a":"D","id":140,"typeLabel":"单选题"},{"type":"single","q":"应对竞品冲击的错误做法是（）","opts":["A. 打造差异化","B. 提升性价比","C. 加大曝光","D. 照搬竞品策略"],"a":"D","id":141,"typeLabel":"单选题"},{"type":"single","q":"提升流量质量的错误做法是（）","opts":["A. 优化关键词","B. 调整广告定向","C. 放弃低效渠道","D. 盲目扩大预算"],"a":"D","id":142,"typeLabel":"单选题"},{"type":"single","q":"维持低价策略对提升客单价的作用是（）","opts":["A. 正向","B. 负向","C. 无作用","D. 不确定"],"a":"B","id":143,"typeLabel":"单选题"},{"type":"single","q":"忽视自然流量、全投付费广告的做法是（）","opts":["A. 正确","B. 错误","C. 视情况而定","D. 无关紧要"],"a":"B","id":144,"typeLabel":"单选题"},{"type":"single","q":"提高物流费用作为物流优化的方式是（）","opts":["A. 正确","B. 错误","C. 视地区而定","D. 无关紧要"],"a":"B","id":145,"typeLabel":"单选题"},{"type":"single","q":"随意修改数据以贴合分析结果的做法是（）","opts":["A. 正确","B. 错误","C. 视情况而定","D. 无关紧要"],"a":"B","id":146,"typeLabel":"单选题"},{"type":"single","q":"第三方工具可替代企业自身数据收集的说法是（）","opts":["A. 正确","B. 错误","C. 视工具而定","D. 无关紧要"],"a":"B","id":147,"typeLabel":"单选题"},{"type":"single","q":"数据可视化工具可替代数据分析过程的说法是（）","opts":["A. 正确","B. 错误","C. 视工具而定","D. 无关紧要"],"a":"B","id":148,"typeLabel":"单选题"},{"type":"single","q":"优化落地后无需跟踪效果的做法是（）","opts":["A. 正确","B. 错误","C. 视情况而定","D. 无关紧要"],"a":"B","id":149,"typeLabel":"单选题"},{"type":"single","q":"分析结果可直接照搬、无需适配业务的说法是（）","opts":["A. 正确","B. 错误","C. 视情况而定","D. 无关紧要"],"a":"B","id":150,"typeLabel":"单选题"}],"multi":[{"type":"multi","q":"跨境电商数据分析的核心模块包括（）","opts":["A. 数据收集","B. 数据清洗","C. 数据分析","D. 结果应用"],"a":"ABCD","id":1,"typeLabel":"多选题"},{"type":"multi","q":"跨境电商数据收集的原则有（）","opts":["A. 准确性","B. 完整性","C. 及时性","D. 合规性"],"a":"ABCD","id":2,"typeLabel":"多选题"},{"type":"multi","q":"数据清洗中常见的问题包括（）","opts":["A. 数据缺失","B. 数据重复","C. 数据错误","D. 格式不统一"],"a":"ABCD","id":3,"typeLabel":"多选题"},{"type":"multi","q":"跨境电商流量数据分析的核心指标有（）","opts":["A. 访客数","B. 浏览量","C. 跳失率","D. 流量来源占比"],"a":"ABCD","id":4,"typeLabel":"多选题"},{"type":"multi","q":"分析销售数据结果需关注的维度包括（）","opts":["A. 时间","B. 区域","C. 产品","D. 用户"],"a":"ABCD","id":5,"typeLabel":"多选题"},{"type":"multi","q":"提升客单价可采取的措施有（）","opts":["A. 组合套餐","B. 高价值产品","C. 满减凑单","D. 维持低价"],"a":"ABC","id":6,"typeLabel":"多选题"},{"type":"multi","q":"跨境电商数据分析的常用方法有（）","opts":["A. 描述性分析","B. 诊断性分析","C. 预测性分析","D. 规范性分析"],"a":"ABCD","id":7,"typeLabel":"多选题"},{"type":"multi","q":"跨境电商数据清洗的常用方法有（）","opts":["A. 去重","B. 填充缺失值","C. 修正错误","D. 统一格式"],"a":"ABCD","id":8,"typeLabel":"多选题"},{"type":"multi","q":"跨境电商竞品数据收集内容包括（）","opts":["A. 售价策略","B. 销量数据","C. 用户评价","D. 物流时效"],"a":"ABCD","id":9,"typeLabel":"多选题"},{"type":"multi","q":"数据分析结果呈现的形式有（）","opts":["A. 数据报表","B. 折线图","C. 柱状图","D. 文字报告"],"a":"ABCD","id":10,"typeLabel":"多选题"},{"type":"multi","q":"跨境电商物流优化建议包括（）","opts":["A. 优质物流商","B. 优化包装","C. 布局海外仓","D. 提高物流费"],"a":"ABC","id":11,"typeLabel":"多选题"},{"type":"multi","q":"跨境电商盈利类指标有（）","opts":["A. 毛利率","B. 净利率","C. 客单价","D. 订单量"],"a":"ABC","id":12,"typeLabel":"多选题"},{"type":"multi","q":"跨境电商用户数据分析核心内容有（）","opts":["A. 用户特征","B. 用户行为","C. 消费能力","D. 用户评价"],"a":"ABCD","id":13,"typeLabel":"多选题"},{"type":"multi","q":"数据清洗的注意事项有（）","opts":["A. 明确目标","B. 保留记录","C. 验证准确性","D. 随意修改"],"a":"ABC","id":14,"typeLabel":"多选题"},{"type":"multi","q":"流量获取优化的核心建议有（）","opts":["A. 优化关键词","B. 精准投广告","C. 布局社媒","D. 忽视自然流量"],"a":"ABC","id":15,"typeLabel":"多选题"},{"type":"multi","q":"跨境电商数据分析的价值体现在（）","opts":["A. 定位市场","B. 优化定价","C. 提升留存","D. 降低风险"],"a":"ABCD","id":16,"typeLabel":"多选题"},{"type":"multi","q":"处理数据异常值的常用方法有（）","opts":["A. 核实修正","B. 标注保留","C. 删除无效","D. 全换均值"],"a":"ABC","id":17,"typeLabel":"多选题"},{"type":"multi","q":"跨境电商产品数据分析核心指标有（）","opts":["A. 销量","B. 点击率","C. 退货率","D. 好评率"],"a":"ABCD","id":18,"typeLabel":"多选题"},{"type":"multi","q":"优化建议落地步骤包括（）","opts":["A. 明确目标","B. 制定计划","C. 跟踪效果","D. 无需跟踪"],"a":"ABC","id":19,"typeLabel":"多选题"},{"type":"multi","q":"跨境电商核心指标类别有（）","opts":["A. 流量类","B. 转化类","C. 盈利类","D. 售后类"],"a":"ABCD","id":20,"typeLabel":"多选题"},{"type":"multi","q":"跨境电商物流数据收集内容有（）","opts":["A. 时效","B. 成本","C. 破损率","D. 服务商评分"],"a":"ABCD","id":21,"typeLabel":"多选题"},{"type":"multi","q":"数据可视化工具的优势有（）","opts":["A. 直观呈现","B. 发现异常","C. 便于理解","D. 替代分析"],"a":"ABC","id":22,"typeLabel":"多选题"},{"type":"multi","q":"跨境电商转化类指标有（）","opts":["A. 订单转化率","B. 加购率","C. 付款转化率","D. 复购率"],"a":"ABC","id":23,"typeLabel":"多选题"},{"type":"multi","q":"跨境电商数据收集核心内容有（）","opts":["A. 店铺数据","B. 产品数据","C. 用户数据","D. 竞品数据"],"a":"ABCD","id":24,"typeLabel":"多选题"},{"type":"multi","q":"跨境电商与国内电商数据分析共性有（）","opts":["A. 指标一致","B. 方法相同","C. 结合业务","D. 考虑汇率"],"a":"ABC","id":25,"typeLabel":"多选题"},{"type":"multi","q":"处理数据异常值的注意事项有（）","opts":["A. 核实真实性","B. 区分有效无效","C. 标注有效值","D. 全部删除"],"a":"ABC","id":26,"typeLabel":"多选题"},{"type":"multi","q":"跨境电商用户体验优化建议有（）","opts":["A. 完善详情页","B. 提升客服响应","C. 缩短物流时效","D. 简化支付"],"a":"ABCD","id":27,"typeLabel":"多选题"},{"type":"multi","q":"数据清洗的核心目的有（）","opts":["A. 保证准确","B. 减少干扰","C. 提升效率","D. 奠定基础"],"a":"ABCD","id":28,"typeLabel":"多选题"},{"type":"multi","q":"跨境电商成本优化建议有（）","opts":["A. 降采购成本","B. 降广告成本","C. 降物流成本","D. 降服务质量"],"a":"ABC","id":29,"typeLabel":"多选题"},{"type":"multi","q":"数据分析结果解读的要点有（）","opts":["A. 对比行业","B. 结合业务","C. 关注趋势","D. 忽略局限"],"a":"ABC","id":30,"typeLabel":"多选题"},{"type":"multi","q":"跨境电商产品数据收集内容有（）","opts":["A. 基础信息","B. 运营数据","C. 评价数据","D. 成本数据"],"a":"ABCD","id":31,"typeLabel":"多选题"},{"type":"multi","q":"优化效果跟踪核心指标有（）","opts":["A. 核心指标","B. 运营成本","C. 销量利润","D. 用户反馈"],"a":"ABCD","id":32,"typeLabel":"多选题"},{"type":"multi","q":"跨境电商数据收集渠道有（）","opts":["A. 平台后台","B. 物流后台","C. 第三方工具","D. 用户调研"],"a":"ABCD","id":33,"typeLabel":"多选题"},{"type":"multi","q":"统一数据格式的内容包括（）","opts":["A. 统一日期","B. 统一币种","C. 统一数值","D. 统一编码"],"a":"ABCD","id":34,"typeLabel":"多选题"},{"type":"multi","q":"应对竞品冲击的建议有（）","opts":["A. 差异化卖点","B. 提升性价比","C. 加大曝光","D. 照搬竞品"],"a":"ABC","id":35,"typeLabel":"多选题"},{"type":"multi","q":"数据分析结果解读方法有（）","opts":["A. 对比分析","B. 趋势分析","C. 维度拆解","D. 孤立解读"],"a":"ABC","id":36,"typeLabel":"多选题"},{"type":"multi","q":"跨境电商数据清洗工具可使用（）","opts":["A. Excel","B. Python","C. Tableau","D. 记事本"],"a":"AB","id":37,"typeLabel":"多选题"},{"type":"multi","q":"提升流量质量的建议有（）","opts":["A. 优化关键词","B. 精准定向","C. 弃低效渠道","D. 扩预算"],"a":"ABC","id":38,"typeLabel":"多选题"},{"type":"multi","q":"数据分析结果应用描述正确的有（）","opts":["A. 结合实际","B. 跟踪效果","C. 多环节应用","D. 直接照搬"],"a":"ABC","id":39,"typeLabel":"多选题"},{"type":"multi","q":"跨境电商数据准确性体现在（）","opts":["A. 无错误","B. 来源可靠","C. 贴合业务","D. 格式统一"],"a":"ABD","id":40,"typeLabel":"多选题"},{"type":"multi","q":"物流数据结果解读方向有（）","opts":["A. 时效","B. 成本","C. 破损率","D. 服务商评分"],"a":"ABCD","id":41,"typeLabel":"多选题"},{"type":"multi","q":"渠道效率不均的优化建议有（）","opts":["A. 筛优质渠道","B. 优化低效渠道","C. 加投优质渠道","D. 全关低效"],"a":"ABC","id":42,"typeLabel":"多选题"},{"type":"multi","q":"跨境电商数据分析流程包括（）","opts":["A. 收集","B. 清洗","C. 分析","D. 应用"],"a":"ABCD","id":43,"typeLabel":"多选题"},{"type":"multi","q":"提升产品竞争力的建议有（）","opts":["A. 改进产品","B. 差异化卖点","C. 提升服务","D. 低价竞争"],"a":"ABC","id":44,"typeLabel":"多选题"},{"type":"multi","q":"跨境电商流量类指标有（）","opts":["A. 访客数","B. 浏览量","C. 跳失率","D. 转化率"],"a":"ABC","id":45,"typeLabel":"多选题"},{"type":"multi","q":"优化落地注意事项有（）","opts":["A. 明确责任","B. 分阶段","C. 灵活调整","D. 无需跟踪"],"a":"ABC","id":46,"typeLabel":"多选题"},{"type":"multi","q":"跨境数据清洗重点处理（）","opts":["A. 多币种","B. 多时区","C. 测试数据","D. 正常订单"],"a":"ABC","id":47,"typeLabel":"多选题"},{"type":"multi","q":"预测性分析常用场景有（）","opts":["A. 预测销量","B. 预测需求","C. 预测成本","D. 统计订单"],"a":"ABC","id":48,"typeLabel":"多选题"},{"type":"multi","q":"数据分析工具描述正确的有（）","opts":["A. Excel 基础统计","B. Tableau 可视化","C. Python 复杂处理","D. 第三方可替代"],"a":"ABC","id":49,"typeLabel":"多选题"},{"type":"multi","q":"描述性分析场景有（）","opts":["A. 统计销售额","B. 订单占比","C. 统计好评率","D. 预测销量"],"a":"ABC","id":50,"typeLabel":"多选题"},{"type":"multi","q":"数据分析描述正确的有（）","opts":["A. 结合业务","B. 分阶段重点","C. 实践验证","D. 有数据就正确"],"a":"ABC","id":51,"typeLabel":"多选题"},{"type":"multi","q":"用户数据结果关注维度有（）","opts":["A. 行为","B. 特征","C. 反馈","D. 来源"],"a":"ABCD","id":52,"typeLabel":"多选题"},{"type":"multi","q":"竞品数据分析目的有（）","opts":["A. 知优劣","B. 找差距","C. 定策略","D. 全照搬"],"a":"ABC","id":53,"typeLabel":"多选题"},{"type":"multi","q":"数据收集描述正确的有（）","opts":["A. 一手更准","B. 被动收日常数据","C. 主动收特定数据","D. 越多越好"],"a":"ABC","id":54,"typeLabel":"多选题"},{"type":"multi","q":"数据一致性处理包括（）","opts":["A. 统一单位","B. 统一编码","C. 统一口径","D. 随意改值"],"a":"ABC","id":55,"typeLabel":"多选题"},{"type":"multi","q":"清洗后数据需满足（）","opts":["A. 准确","B. 完整","C. 一致","D. 杂乱"],"a":"ABC","id":56,"typeLabel":"多选题"},{"type":"multi","q":"跨境数据分析特点有（）","opts":["A. 多区域币种","B. 多平台渠道","C. 合规要求高","D. 仅守国内规则"],"a":"ABC","id":57,"typeLabel":"多选题"},{"type":"multi","q":"核心数据指标体系包含（）","opts":["A. 流量","B. 转化","C. 盈利","D. 风险"],"a":"ABCD","id":58,"typeLabel":"多选题"},{"type":"multi","q":"用户行为数据包括（）","opts":["A. 浏览路径","B. 加购收藏","C. 下单支付","D. 国家地域"],"a":"ABC","id":59,"typeLabel":"多选题"},{"type":"multi","q":"可收集跨境数据的渠道有（）","opts":["A. 平台后台","B. 社媒数据","C. 物流数据","D. 支付数据"],"a":"ABCD","id":60,"typeLabel":"多选题"},{"type":"multi","q":"市场环境数据收集包括（）","opts":["A. 关税政策","B. 汇率波动","C. 物流环境","D. 竞品销量"],"a":"ABC","id":61,"typeLabel":"多选题"},{"type":"multi","q":"数据收集规避风险有（）","opts":["A. 违规采集","B. 来源不明","C. 重复采集","D. 精准采集"],"a":"ABC","id":62,"typeLabel":"多选题"},{"type":"multi","q":"转化漏斗分析包含（）","opts":["A. 曝光→点击","B. 点击→加购","C. 加购→下单","D. 下单→复购"],"a":"ABCD","id":63,"typeLabel":"多选题"},{"type":"multi","q":"产品组合分析可用于（）","opts":["A. 关联销售","B. 套餐定价","C. 库存搭配","D. 随意组合"],"a":"ABC","id":64,"typeLabel":"多选题"},{"type":"multi","q":"广告数据分析重点看（）","opts":["A. 点击率","B. 转化率","C. 点击成本","D. 美工风格"],"a":"ABC","id":65,"typeLabel":"多选题"},{"type":"multi","q":"分析结果应包含（）","opts":["A. 现状结论","B. 问题定位","C. 原因推断","D. 无关信息"],"a":"ABC","id":66,"typeLabel":"多选题"},{"type":"multi","q":"结果展示可用图表有（）","opts":["A. 折线图","B. 柱状图","C. 饼图","D. 杂乱图片"],"a":"ABC","id":67,"typeLabel":"多选题"},{"type":"multi","q":"结果判断依据有（）","opts":["A. 历史数据","B. 行业均值","C. 平台基准","D. 主观感觉"],"a":"ABC","id":68,"typeLabel":"多选题"},{"type":"multi","q":"高跳失率可优化（）","opts":["A. 页面速度","B. 首屏信息","C. 价格卖点","D. 无关装饰"],"a":"ABC","id":69,"typeLabel":"多选题"},{"type":"multi","q":"滞销品可采取（）","opts":["A. 优化标题图","B. 捆绑销售","C. 清仓","D. 完全不管"],"a":"ABC","id":70,"typeLabel":"多选题"},{"type":"multi","q":"优化计划需包含（）","opts":["A. 具体动作","B. 时间节点","C. 考核指标","D. 无目标空谈"],"a":"ABC","id":71,"typeLabel":"多选题"},{"type":"multi","q":"跨境数据分析应用场景有（）","opts":["A. 选品","B. 定价","C. 投放","D. 物流"],"a":"ABCD","id":72,"typeLabel":"多选题"},{"type":"multi","q":"盈利相关指标有（）","opts":["A. 毛利率","B. 净利率","C. ROI","D. 跳失率"],"a":"ABC","id":73,"typeLabel":"多选题"},{"type":"multi","q":"数据价值体现在（）","opts":["A. 降本","B. 增效","C. 避险","D. 随意决策"],"a":"ABC","id":74,"typeLabel":"多选题"},{"type":"multi","q":"跨境流量数据收集包括（）","opts":["A. 搜索流量","B. 广告流量","C. 社交流量","D. 自然流量"],"a":"ABCD","id":75,"typeLabel":"多选题"},{"type":"multi","q":"售后数据收集包括（）","opts":["A. 退货原因","B. 差评内容","C. 物流纠纷","D. 订单金额"],"a":"ABCD","id":76,"typeLabel":"多选题"},{"type":"multi","q":"数据收集原则有（）","opts":["A. 合法","B. 准确","C. 及时","D. 过量无序"],"a":"ABC","id":77,"typeLabel":"多选题"},{"type":"multi","q":"跨境特殊数据需清洗（）","opts":["A. 多币种","B. 多时区","C. 异常字符","D. 正常订单"],"a":"ABC","id":78,"typeLabel":"多选题"},{"type":"multi","q":"数据清洗可用工具（）","opts":["A. Excel","B. Python","C. SQL","D. 画图软件"],"a":"ABC","id":79,"typeLabel":"多选题"},{"type":"multi","q":"清洗后数据便于（）","opts":["A. 统计分析","B. 图表制作","C. 数据对比","D. 混乱使用"],"a":"ABC","id":80,"typeLabel":"多选题"},{"type":"multi","q":"跨境数据分析维度有（）","opts":["A. 时间","B. 区域","C. 产品","D. 用户"],"a":"ABCD","id":81,"typeLabel":"多选题"},{"type":"multi","q":"复购分析关注（）","opts":["A. 复购周期","B. 复购品类","C. 复购人群","D. 单次金额"],"a":"ABCD","id":82,"typeLabel":"多选题"},{"type":"multi","q":"退货原因分析优化（）","opts":["A. 产品质量","B. 描述一致","C. 物流包装","D. 页面美观"],"a":"ABC","id":83,"typeLabel":"多选题"},{"type":"multi","q":"渠道效果分析对比（）","opts":["A. 流量成本","B. 转化率","C. 客单价","D. 美工风格"],"a":"ABC","id":84,"typeLabel":"多选题"},{"type":"multi","q":"分析结果分类有（）","opts":["A. 健康项","B. 预警项","C. 机会项","D. 垃圾项"],"a":"ABC","id":85,"typeLabel":"多选题"},{"type":"multi","q":"跨境区域结果分析关注（）","opts":["A. 订单占比","B. 物流时效","C. 关税成本","D. 地区气候"],"a":"ABC","id":86,"typeLabel":"多选题"},{"type":"multi","q":"结果输出要求（）","opts":["A. 清晰易懂","B. 重点突出","C. 数据支撑","D. 模糊不清"],"a":"ABC","id":87,"typeLabel":"多选题"},{"type":"multi","q":"流量结构不健康优化（）","opts":["A. 增自然流量","B. 拓免费渠道","C. 控广告依赖","D. 全靠广告"],"a":"ABC","id":88,"typeLabel":"多选题"},{"type":"multi","q":"提升用户体验优化（）","opts":["A. 购前咨询","B. 物流追踪","C. 售后保障","D. 恶意营销"],"a":"ABC","id":89,"typeLabel":"多选题"},{"type":"multi","q":"广告浪费优化（）","opts":["A. 否不精准词","B. 缩无效人群","C. 优投放时段","D. 广撒网"],"a":"ABC","id":90,"typeLabel":"多选题"},{"type":"multi","q":"店铺整体优化（）","opts":["A. 降本","B. 提转化","C. 增复购","D. 无序扩张"],"a":"ABC","id":91,"typeLabel":"多选题"},{"type":"multi","q":"数据收集描述错误的有（）","opts":["A. 二手数据更差","B. 主动数据更有用","C. 无需合规","D. 针对性收集"],"a":"ABC","id":92,"typeLabel":"多选题"},{"type":"multi","q":"数据分析结果应用错误的有（）","opts":["A. 直接照搬","B. 无需跟踪","C. 多环节应用","D. 循序渐进"],"a":"AB","id":93,"typeLabel":"多选题"},{"type":"multi","q":"需优化的负面结果有（）","opts":["A. 退货率超标","B. 跳失率过高","C. 复购率下滑","D. 销量增长"],"a":"ABC","id":94,"typeLabel":"多选题"},{"type":"multi","q":"第三方数据分析工具作用有（）","opts":["A. 抓竞品数据","B. 整合多平台","C. 自动报表","D. 替代自身收集"],"a":"ABC","id":95,"typeLabel":"多选题"},{"type":"multi","q":"跨境电商数据分析结果呈现原则有（）","opts":["A. 重点突出","B. 简洁明了","C. 结合业务","D. 只展正面"],"a":"ABC","id":96,"typeLabel":"多选题"},{"type":"multi","q":"优化建议核心原则有（）","opts":["A. 贴合结果","B. 可落地","C. 可衡量","D. 只追短期"],"a":"ABC","id":97,"typeLabel":"多选题"},{"type":"multi","q":"跨境数据分析常用方法有（）","opts":["A. 对比分析","B. 维度拆解","C. 漏斗分析","D. 随机猜测"],"a":"ABC","id":98,"typeLabel":"多选题"},{"type":"multi","q":"数据清洗重要性体现在（）","opts":["A. 保证准确","B. 减少干扰","C. 提升效率","D. 替代分析"],"a":"ABC","id":99,"typeLabel":"多选题"},{"type":"multi","q":"提升用户留存可优化（）","opts":["A. 会员体系","B. 老客优惠","C. 售后关怀","D. 仅拉新"],"a":"ABC","id":100,"typeLabel":"多选题"}]};
+var allQuestions=[];
+var state={list:[],index:0,score:0,selections:{},results:{},submitted:{},wrongIds:[]};
+var STORAGE_KEY='sd_quiz_iphone_stable_v1';
+
+function saveState(){
+  try{localStorage.setItem(STORAGE_KEY, JSON.stringify(state));}catch(e){}
+}
+function loadState(){
+  try{
+    var raw=localStorage.getItem(STORAGE_KEY);
+    if(raw){
+      var s=JSON.parse(raw);
+      if(s && s.list) state=s;
+    }
+  }catch(e){}
+}
+function buildAllQuestions(){
+  allQuestions=[];
+  var i;
+  for(i=0;i<QUESTION_BANK.single.length;i++) allQuestions.push(QUESTION_BANK.single[i]);
+  for(i=0;i<QUESTION_BANK.multi.length;i++) allQuestions.push(QUESTION_BANK.multi[i]);
+}
+function cloneArray(arr){ return JSON.parse(JSON.stringify(arr)); }
+function shuffle(arr){
+  for(var i=arr.length-1;i>0;i--){
+    var j=Math.floor(Math.random()*(i+1));
+    var t=arr[i]; arr[i]=arr[j]; arr[j]=t;
+  }
+  return arr;
+}
+function getModeQuestions(mode){
+  if(mode==='single') return cloneArray(QUESTION_BANK.single);
+  if(mode==='multi') return cloneArray(QUESTION_BANK.multi);
+  if(mode==='wrong'){
+    var ids=state.wrongIds||[]; var res=[]; var pool=allQuestions; var map={}; var i;
+    for(i=0;i<ids.length;i++) map[ids[i]]=1;
+    for(i=0;i<pool.length;i++) if(map[pool[i].type+'-'+pool[i].id]) res.push(JSON.parse(JSON.stringify(pool[i])));
+    return res;
+  }
+  return cloneArray(allQuestions);
+}
+function startQuiz(){
+  buildAllQuestions();
+  var mode=document.getElementById('mode').value;
+  var count=parseInt(document.getElementById('count').value||'10',10);
+  if(!(count>0)) count=10;
+  var list=getModeQuestions(mode);
+  if(!list.length){
+    alert(mode==='wrong'?'当前还没有错题记录。':'没有可用题目。');
+    return;
+  }
+  if(document.getElementById('random').checked) shuffle(list);
+  if(count<list.length) list=list.slice(0,count);
+  state={list:list,index:0,score:0,selections:{},results:{},submitted:{},wrongIds:state.wrongIds||[]};
+  saveState();
+  render();
+}
+function currentQ(){ return state.list[state.index]; }
+function keyOf(q){ return q.type+'-'+q.id; }
+function getSelection(q){ return state.selections[keyOf(q)] || (q.type==='multi'?[]:''); }
+function setSelection(q,val){ state.selections[keyOf(q)]=val; saveState(); }
+function optionLetter(text){ var m=text.match(/^([A-Z])/); return m?m[1]:text.charAt(0); }
+function toggleMulti(letter){
+  var q=currentQ(); if(!q || q.type!=='multi') return;
+  if(state.submitted[keyOf(q)]) return;
+  var arr=getSelection(q).slice();
+  var idx=arr.indexOf(letter);
+  if(idx>=0) arr.splice(idx,1); else arr.push(letter);
+  arr.sort();
+  setSelection(q,arr);
+  render();
+}
+function chooseSingle(letter){
+  var q=currentQ(); if(!q || q.type!=='single') return;
+  if(state.submitted[keyOf(q)]) return;
+  setSelection(q,letter);
+  render();
+}
+function submitAnswer(){
+  var q=currentQ(); if(!q) return;
+  var k=keyOf(q);
+  var sel=getSelection(q);
+  if(q.type==='single' && !sel){ alert('请先选择答案'); return; }
+  if(q.type==='multi' && (!sel || !sel.length)){ alert('请先选择答案'); return; }
+  var correct = q.type==='single' ? (sel===q.a) : (sel.join('')===q.a.split('').sort().join(''));
+  state.results[k]=correct;
+  state.submitted[k]=1;
+  var wrongIds=state.wrongIds||[];
+  var idKey=k;
+  var pos=wrongIds.indexOf(idKey);
+  if(correct){ if(pos>=0) wrongIds.splice(pos,1); }
+  else { if(pos<0) wrongIds.push(idKey); }
+  state.wrongIds=wrongIds;
+  recalcScore();
+  saveState();
+  render();
+}
+function recalcScore(){
+  var s=0; var i;
+  for(i=0;i<state.list.length;i++){
+    var q=state.list[i], k=keyOf(q);
+    if(state.results[k]) s += (q.type==='single'?1:2);
+  }
+  state.score=s;
+}
+function prevQ(){ if(!state.list.length) return; if(state.index>0){ state.index--; saveState(); render(); } }
+function nextQ(){ if(!state.list.length) return; if(state.index<state.list.length-1){ state.index++; saveState(); render(); } }
+function jumpTo(i){ if(!state.list.length) return; if(i<0||i>=state.list.length){ alert('题号超出范围'); return; } state.index=i; saveState(); render(); }
+function jumpToIndex(){ var n=parseInt(document.getElementById('jump').value,10); if(!(n>0)){ alert('请输入正确题号'); return; } jumpTo(n-1); }
+function retryWrong(){
+  buildAllQuestions();
+  document.getElementById('mode').value='wrong';
+  document.getElementById('count').value='999';
+  startQuiz();
+}
+function clearProgress(){
+  if(!confirm('确定清空当前记录和错题记录吗？')) return;
+  state={list:[],index:0,score:0,selections:{},results:{},submitted:{},wrongIds:[]};
+  saveState();
+  render();
+}
+function renderOptions(q){
+  var box=document.getElementById('options');
+  box.innerHTML='';
+  var selected=getSelection(q);
+  var submitted=!!state.submitted[keyOf(q)];
+  var correctLetters=q.type==='single'?[q.a]:q.a.split('');
+  for(var i=0;i<q.opts.length;i++){
+    (function(){
+      var txt=q.opts[i];
+      var letter=optionLetter(txt);
+      var btn=document.createElement('button');
+      btn.className='option';
+      btn.type='button';
+      btn.innerHTML=txt;
+      if(q.type==='single'){ if(selected===letter) btn.className+=' active'; btn.onclick=function(){ chooseSingle(letter); }; }
+      else { if(selected.indexOf(letter)>=0) btn.className+=' active'; btn.onclick=function(){ toggleMulti(letter); }; }
+      if(submitted){
+        if(correctLetters.indexOf(letter)>=0) btn.className+=' right';
+        if(q.type==='single' && selected===letter && letter!==q.a) btn.className+=' wrong';
+        if(q.type==='multi' && selected.indexOf(letter)>=0 && correctLetters.indexOf(letter)<0) btn.className+=' wrong';
+      }
+      box.appendChild(btn);
+    })();
+  }
+}
+function renderResult(q){
+  var box=document.getElementById('result');
+  var k=keyOf(q);
+  if(!state.submitted[k]){ box.className='result'; box.style.display='none'; box.innerHTML=''; return; }
+  var sel=getSelection(q);
+  var showSel=q.type==='single'?sel:(sel.join('、')||'未作答');
+  var ok=!!state.results[k];
+  box.className='result ' + (ok?'ok':'bad');
+  box.style.display='block';
+  box.innerHTML=(ok?'回答正确。':'回答错误。') + '<br>你的答案：' + showSel + '<br>正确答案：' + q.a;
+}
+function renderNav(){
+  var nav=document.getElementById('nav'); nav.innerHTML='';
+  for(var i=0;i<state.list.length;i++){
+    (function(idx){
+      var q=state.list[idx], k=keyOf(q), b=document.createElement('button');
+      b.className='num';
+      if(idx===state.index) b.className+=' current';
+      else if(state.submitted[k] && state.results[k]) b.className+=' done';
+      else if(state.submitted[k] && !state.results[k]) b.className+=' wrong';
+      b.textContent=idx+1;
+      b.onclick=function(){ jumpTo(idx); };
+      nav.appendChild(b);
+    })(i);
+  }
+}
+function render(){
+  document.getElementById('score').innerHTML='总分：'+(state.score||0);
+  if(!state.list.length){
+    document.getElementById('qtype').innerHTML='【题目未开始】';
+    document.getElementById('qtitle').innerHTML='点击上方“开始 / 重新开始”进入刷题。';
+    document.getElementById('tip').innerHTML='当前题库已内置完成。请务必用 Safari 打开。';
+    document.getElementById('options').innerHTML='';
+    document.getElementById('progress').innerHTML='当前未开始';
+    document.getElementById('result').className='result';
+    document.getElementById('result').style.display='none';
+    document.getElementById('nav').innerHTML='';
+    return;
+  }
+  var q=currentQ();
+  document.getElementById('qtype').innerHTML='【'+ q.typeLabel +'】';
+  document.getElementById('qtitle').innerHTML=(state.index+1)+'．'+q.q;
+  document.getElementById('tip').innerHTML=q.type==='multi'?'本题为多选题，可点多个选项后再提交。':'本题为单选题，点选后再提交。';
+  document.getElementById('progress').innerHTML='第 '+(state.index+1)+' / '+state.list.length+' 题';
+  renderOptions(q);
+  renderResult(q);
+  renderNav();
+}
+window.onload=function(){
+  buildAllQuestions();
+  loadState();
+  render();
+};
+</script>
+</body>
+</html>
